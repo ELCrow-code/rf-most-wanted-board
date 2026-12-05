@@ -5,7 +5,7 @@ Built for the Qbox server "The Nest". Requires `ox_lib`, `ox_target`, `oxmysql`,
 
 ## Where
 * Board: `vec4(442.53, -995.29, 30.69, 261.5)` (third eye, red marker).
-* Evidence room doors (not part of this resource, set in ox_inventory `data/evidence.lua`): `vec4(465.31, -990.07, 24.91, 273.9)`.
+* Evidence room doors are not part of this resource. Set them in your own ox_inventory `data/evidence.lua`.
 
 ## How a cop uses the board
 1. Go on duty and walk up to the board. Third eye: **Read the Most Wanted board**. Anyone can read it. Only on-duty police see the add/remove buttons.
