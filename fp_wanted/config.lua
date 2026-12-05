@@ -139,4 +139,12 @@ Config.Payout = {
     PosterCanCollect = false,        -- false: the officer who posted someone gets nothing for jailing them
 }
 
+-- FiveM Project: automatic postings from other resources (exports.fp_wanted:PostPlayerWanted).
+-- fp_dirtycop uses this when a player kills a player cop. Bounty 0 = middle of the tier range.
+Config.AutoPost = {
+    Tier = 4,            -- 4 = Violent
+    Bounty = 15000,      -- clamped to the tier range
+    AddedBy = 'Dispatch',
+}
+
 Config.Debug = false

@@ -439,6 +439,62 @@ lib.callback.register('fp_wanted:lastSeen', function(src, id)
 end)
 
 ---------------------------------------------------------------------------
+-- Automatic postings from other resources
+---------------------------------------------------------------------------
+-- FiveM Project: exports.fp_wanted:PostPlayerWanted(citizenid, reason, tier, bounty) -> ok, message
+-- Used by fp_dirtycop when a player kills a player cop. Tier and bounty default to Config.AutoPost.
+-- Skips the "recently captured" cooldown (it is a new crime). Does nothing if already on the board.
+local function postPlayerWanted(citizenid, reason, tier, bounty)
+    if not ready then return false, 'The board is not ready.' end
+    local cfg = Config.AutoPost or {}
+    local cid = cleanText(tostring(citizenid or ''), 50)
+    if cid == '' then return false, 'No citizen ID.' end
+    tier = tonumber(tier) or tonumber(cfg.Tier) or 4
+    local t = tierOf(tier)
+    if not t then return false, 'Bad tier.' end
+    reason = cleanText(reason, Config.ReasonMax)
+    if #reason < Config.ReasonMin then reason = 'Wanted by police' end
+
+    local count = 0
+    for _, e in pairs(entries) do
+        if e.kind == 'player' then
+            if e.citizenid == cid then return false, 'Already on the board.' end
+            count = count + 1
+        end
+    end
+    if count >= Config.MaxPlayerEntries then return false, 'The board is full.' end
+
+    local name
+    local online = exports.qbx_core:GetPlayerByCitizenId(cid)
+    if online then
+        name = charName(online)
+    else
+        local row = MySQL.single.await('SELECT charinfo FROM players WHERE citizenid = ?', { cid })
+        if not row then return false, 'No such person.' end
+        local ci = type(row.charinfo) == 'string' and json.decode(row.charinfo) or row.charinfo or {}
+        name = ((ci.firstname or '') .. ' ' .. (ci.lastname or '')):gsub('^%s+', ''):gsub('%s+$', '')
+        if name == '' then name = 'Unknown' end
+    end
+
+    bounty = math.floor(tonumber(bounty) or tonumber(cfg.Bounty) or 0)
+    if bounty <= 0 then bounty = math.floor((t.min + t.max) / 2 / 50) * 50 end
+    bounty = math.max(t.min, math.min(t.max, bounty))
+
+    local e = insertEntry({
+        kind = 'player', citizenid = cid, name = name, tier = tier, bounty = bounty,
+        reason = reason, added_by = cfg.AddedBy or 'Dispatch', added_by_cid = nil,
+    })
+    if not e then return false, 'Could not save the posting.' end
+    copsNotify(('MOST WANTED: %s posted (%s, %s). %s'):format(name, t.label, money(bounty), reason), 'error')
+    if online and online.PlayerData and online.PlayerData.source then
+        notify(online.PlayerData.source, 'You are now on the Most Wanted board: ' .. reason, 'error')
+    end
+    return true, ('%s posted (%s)'):format(name, money(bounty))
+end
+
+exports('PostPlayerWanted', postPlayerWanted)
+
+---------------------------------------------------------------------------
 -- Collecting bounties
 ---------------------------------------------------------------------------
 
